@@ -1,0 +1,205 @@
+{% extends 'subtitles/base.html' %}
+
+{% block title %}Job Details - {{ job.original_filename }}{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-10 mx-auto">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2><i class="fas fa-file-alt me-2"></i>{{ job.original_filename }}</h2>
+            <a href="{% url 'subtitles:home' %}" class="btn btn-outline-primary">
+                <i class="fas fa-arrow-left me-2"></i>Back to Home
+            </a>
+        </div>
+
+        <!-- Job Status Card -->
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="fas fa-info-circle me-2"></i>Processing Status</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <p><strong>Status:</strong> 
+                            <span id="jobStatus" class="badge bg-{% if job.status == 'completed' %}success{% elif job.status == 'failed' %}danger{% elif job.status == 'processing' %}warning{% else %}secondary{% endif %}">
+                                {{ job.status|title }}
+                            </span>
+                        </p>
+                        <p><strong>Created:</strong> {{ job.created_at }}</p>
+                        <p><strong>Source Language:</strong> {{ job.get_source_language_display }}</p>
+                    </div>
+                    <div class="col-md-6">
+                        <p><strong>Target Languages:</strong> 
+                            {% for lang in job.target_languages %}
+                                <span class="badge bg-info me-1">{{ lang }}</span>
+                            {% endfor %}
+                        </p>
+                        <p><strong>Job ID:</strong> <code>{{ job.id }}</code></p>
+                    </div>
+                </div>
+
+                <!-- Progress Bar -->
+                <div class="progress mb-3">
+                    <div id="progressBar" class="progress-bar progress-bar-striped {% if job.status == 'processing' %}progress-bar-animated{% endif %}" 
+                         role="progressbar" style="width: {{ job.progress_percentage }}%">
+                        <span id="progressText">{{ job.progress_percentage }}%</span>
+                    </div>
+                </div>
+
+                <!-- Error Message -->
+                {% if job.error_message %}
+                <div class="alert alert-danger">
+                    <strong>Error:</strong> {{ job.error_message }}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Results Section -->
+        <div id="resultsSection" class="{% if job.status != 'completed' %}d-none{% endif %}">
+            <!-- Download Links -->
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0"><i class="fas fa-download me-2"></i>Download Subtitles</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row text-center">
+                        <div class="col-md-4">
+                            <a href="{% url 'subtitles:download_subtitle' job.id 'english' %}" class="btn btn-outline-primary btn-lg w-100 mb-2">
+                                <i class="fas fa-download me-2"></i>English Subtitles
+                            </a>
+                        </div>
+                        <div class="col-md-4">
+                            <a href="{% url 'subtitles:download_subtitle' job.id 'punjabi' %}" class="btn btn-outline-primary btn-lg w-100 mb-2">
+                                <i class="fas fa-download me-2"></i>Punjabi Subtitles
+                            </a>
+                        </div>
+                        <div class="col-md-4">
+                            <a href="{% url 'subtitles:download_subtitle' job.id 'chinese' %}" class="btn btn-outline-primary btn-lg w-100 mb-2">
+                                <i class="fas fa-download me-2"></i>Chinese Subtitles
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Transcript -->
+            {% if job.transcript %}
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0"><i class="fas fa-file-text me-2"></i>Original Transcript</h5>
+                </div>
+                <div class="card-body">
+                    <div class="border p-3" style="max-height: 300px; overflow-y: auto; background-color: #f8f9fa;">
+                        {{ job.transcript }}
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Subtitle Previews -->
+            <div class="row">
+                {% if job.english_subtitles %}
+                <div class="col-md-4 mb-3">
+                    <div class="card">
+                        <div class="card-header bg-light">
+                            <h6 class="mb-0">English Subtitles</h6>
+                        </div>
+                        <div class="card-body">
+                            <pre style="max-height: 200px; overflow-y: auto; font-size: 0.8rem;">{{ job.english_subtitles|truncatechars:500 }}</pre>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+
+                {% if job.punjabi_subtitles %}
+                <div class="col-md-4 mb-3">
+                    <div class="card">
+                        <div class="card-header bg-light">
+                            <h6 class="mb-0">Punjabi Subtitles</h6>
+                        </div>
+                        <div class="card-body">
+                            <pre style="max-height: 200px; overflow-y: auto; font-size: 0.8rem;">{{ job.punjabi_subtitles|truncatechars:500 }}</pre>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+
+                {% if job.chinese_subtitles %}
+                <div class="col-md-4 mb-3">
+                    <div class="card">
+                        <div class="card-header bg-light">
+                            <h6 class="mb-0">Chinese Subtitles</h6>
+                        </div>
+                        <div class="card-body">
+                            <pre style="max-height: 200px; overflow-y: auto; font-size: 0.8rem;">{{ job.chinese_subtitles|truncatechars:500 }}</pre>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const jobId = '{{ job.id }}';
+    const jobStatus = document.getElementById('jobStatus');
+    const progressBar = document.getElementById('progressBar');
+    const progressText = document.getElementById('progressText');
+    const resultsSection = document.getElementById('resultsSection');
+
+    function updateJobStatus() {
+        fetch(`/job/${jobId}/status/`)
+            .then(response => response.json())
+            .then(data => {
+                // Update status badge
+                jobStatus.textContent = data.status.charAt(0).toUpperCase() + data.status.slice(1);
+                jobStatus.className = `badge bg-${getStatusColor(data.status)}`;
+
+                // Update progress bar
+                progressBar.style.width = data.progress + '%';
+                progressText.textContent = data.progress + '%';
+
+                // Update progress bar animation
+                if (data.status === 'processing') {
+                    progressBar.classList.add('progress-bar-animated');
+                } else {
+                    progressBar.classList.remove('progress-bar-animated');
+                }
+
+                // Show results if completed
+                if (data.status === 'completed') {
+                    resultsSection.classList.remove('d-none');
+                    // Stop polling
+                    clearInterval(statusInterval);
+                } else if (data.status === 'failed') {
+                    // Stop polling on failure
+                    clearInterval(statusInterval);
+                }
+            })
+            .catch(error => {
+                console.error('Error fetching job status:', error);
+            });
+    }
+
+    function getStatusColor(status) {
+        switch(status) {
+            case 'completed': return 'success';
+            case 'failed': return 'danger';
+            case 'processing': return 'warning';
+            default: return 'secondary';
+        }
+    }
+
+    // Poll for status updates if job is not completed
+    let statusInterval;
+    if ('{{ job.status }}' === 'pending' || '{{ job.status }}' === 'processing') {
+        statusInterval = setInterval(updateJobStatus, 2000); // Poll every 2 seconds
+    }
+});
+</script>
+{% endblock %}

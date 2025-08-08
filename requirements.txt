@@ -1,0 +1,10 @@
+Django==5.2.4
+django-cors-headers==4.7.0
+openai-whisper==20250625
+faster-whisper==1.1.1
+ffmpeg-python==0.2.0
+openai
+Pillow==11.0.0
+gunicorn==23.0.0
+whitenoise==6.8.2
+
